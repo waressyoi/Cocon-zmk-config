@@ -41,6 +41,21 @@
             low-power-enable;
         };
     };
+
+    i2c1_scroll_default: i2c1_scroll_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 14)>, /* D9: SDA */
+                    <NRF_PSEL(TWIM_SCL, 1, 13)>; /* D8: SCL */
+        };
+    };
+
+    i2c1_scroll_sleep: i2c1_scroll_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 14)>, /* D9: SDA */
+                    <NRF_PSEL(TWIM_SCL, 1, 13)>; /* D8: SCL */
+            low-power-enable;
+        };
+    };
 };
 
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -92,6 +107,45 @@
             input-processors = <&zip_xy_transform (INPUT_TRANSFORM_Y_INVERT)>, <&zip_xy_scaler 1 10>, <&zip_xy_to_scroll_mapper>;
             process-next;
         };
+    };
+};
+
+&xiao_spi {
+    status = "disabled";
+};
+
+&xiao_i2c {
+    status = "okay";
+    compatible = "nordic,nrf-twim";
+    clock-frequency = <I2C_BITRATE_FAST>;
+    pinctrl-0 = <&i2c1_scroll_default>;
+    pinctrl-1 = <&i2c1_scroll_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    cocon_scroll_pad: cocon_scroll_pad@37 {
+        compatible = "cocon,scroll-pad";
+        reg = <0x37>;
+        status = "okay";
+
+        /* D7: HI# (Active-Low、基板上に 10kΩ プルアップ実装済み) */
+        int-gpios = <&xiao_d 7 GPIO_ACTIVE_LOW>;
+
+        axis = <INPUT_REL_WHEEL>;
+        scroll-divisor = <8>;
+        /* invert; */ /* スクロール方向を反転したい場合はコメント解除 */
+
+        slider-resolution = <100>;
+        slider-threshold = <45>;
+        slider-sensitivity = <1>;
+        poll-interval-ms = <15>;
+    };
+};
+
+/ {
+    scroll_pad_listener {
+        compatible = "zmk,input-listener";
+        device = <&cocon_scroll_pad>;
+        status = "okay";
     };
 };
 
